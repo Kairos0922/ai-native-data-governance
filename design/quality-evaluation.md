@@ -1,62 +1,52 @@
-# Quality Evaluation and POC Acceptance
+# Quality Evaluation and First-POC Acceptance
 
 ## 1. Evaluation principle
 
-A governance proposal is not evidence of a successful governance outcome. Measure the source data before and after remediation, and use validation that is independent of the proposing or executing component.
+For the first POC, success means correctly interpreting user-defined rules, executing appropriate checks, and reporting genuine violations with reproducible evidence. A query that runs successfully is not necessarily a correct evaluation.
 
-## 2. Data quality measures
+## 2. First-POC evaluation dimensions
 
-Select measures relevant to the POC domain:
+### Rule interpretation
+- Does the normalized rule preserve the user's intended business meaning?
+- Are target tables, fields, scope, evaluation grain, NULL behavior, and violation conditions correct?
+- Are ambiguity and missing context identified rather than silently filled in?
 
-- **Structural:** type conformance, schema compatibility, parse success.
-- **Completeness:** required-field coverage and null rates.
-- **Validity:** conformance to domain constraints and accepted formats.
-- **Uniqueness:** duplicate rate under a defined business key.
-- **Relationship integrity:** valid references and expected cardinality.
-- **Semantic consistency:** agreement with approved definitions, units, and code sets.
-- **Entity resolution:** precision, recall, false-merge rate, false-split rate, and abstention coverage.
-- **Factual consistency:** conflicts, freshness, and source-authority compliance.
+### Rule precedence
+- Are conflicting defaults overridden by user rules in the same scope?
+- Do non-conflicting defaults continue to run?
+- Are conflicts between user rules surfaced?
+- Are safety controls kept separate from business-rule overrides?
 
-A metric must have a defined denominator, scope, and computation method.
+### Finding quality
+- **Precision:** among reported violations, how many are genuine?
+- **Recall:** among known violations, how many are found?
+- **Count accuracy:** do counts match independent reference calculations?
+- **Evidence completeness:** can reviewers reproduce each finding?
+- **Deduplication quality:** are overlapping findings consolidated without losing rule traceability?
 
-## 3. Process and governance measures
+### Execution quality
+- Are full scans, partition-limited scans, samples, partial runs, and failures distinguished?
+- Are scan scope, duration, and resource costs recorded?
+- Are source tables left unchanged?
 
-- finding precision on reviewed samples;
-- proportion of findings with adequate evidence;
-- diagnosis agreement with human reviewers;
-- remediation proposal acceptance rate;
-- automated versus reviewed actions;
-- execution success and regression rate;
-- review effort and cost per validated issue;
-- time and compute cost by workflow stage.
+## 3. Reference data and independent checks
 
-## 4. Agent-consumption measures
+Build test fixtures containing known valid records, known violations, boundary values, NULLs, malformed values, and contradictory or ambiguous cases. Expected outcomes should be produced or reviewed independently of the Skill.
 
-For representative downstream tasks, evaluate:
-- correct entity identification;
-- correct retrieval and citation of source facts;
-- query success and ambiguity handling;
-- task-result correctness;
-- ability to expose unresolved conflicts rather than silently selecting a value.
+For aggregate and cross-table rules, create independent reference queries or manually verified expected results. The Agent must not be the sole judge of its own interpretation or output.
 
-Compare raw-data and governed-data outcomes under the same task set where possible.
+## 4. Acceptance approach
 
-## 5. Reference data and independent checks
+Set numeric thresholds only after constructing representative test cases and understanding the business cost of false positives and false negatives.
 
-Use a human-reviewed Gold Dataset or adjudicated sample for entity and semantic evaluation. Include hard negatives and ambiguous cases. Use deterministic validators for transformations and constraints. The Agent that proposes remediation must not be the sole judge of its own result.
+The POC should demonstrate that:
+1. user rules are interpreted faithfully;
+2. defaults add useful coverage without contradicting user intent;
+3. checks execute reproducibly and safely;
+4. findings have defensible precision, recall, and count accuracy;
+5. evidence is sufficient for a reviewer to verify the report;
+6. ambiguity, unsupported rules, and incomplete scans are clearly disclosed.
 
-## 6. Acceptance approach
+## 5. Later-stage measures
 
-Do not set arbitrary universal thresholds before the data and business risk are understood. First establish a baseline, label a representative sample, and agree thresholds with the relevant data/business owner.
-
-The POC should be considered successful only when:
-1. it discovers meaningful issues;
-2. diagnoses are evidence-backed and appropriately calibrated;
-3. risky ambiguity is escalated rather than hidden;
-4. execution is reproducible and preserves raw data;
-5. independent checks show improvement without unacceptable regression; and
-6. downstream use benefits or the experiment clearly identifies the limiting factor.
-
-## 7. Reporting
-
-Report results by quality dimension and issue type. Include false positives, false negatives, unresolved cases, regressions, and limitations. Do not collapse the result into one score that hides trade-offs.
+After remediation capabilities exist, evaluate before/after quality improvement, remediation regression, entity-resolution accuracy, reviewer effort, and downstream Agent task correctness. These are not first-POC acceptance requirements.
