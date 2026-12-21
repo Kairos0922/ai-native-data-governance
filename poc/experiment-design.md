@@ -54,11 +54,13 @@ Include:
 - temporal constraints;
 - business-specific rules expressed in natural language or structured form.
 
-Test valid and invalid examples, boundary cases, NULL behavior, malformed values, contradictory rules, and rules requiring unavailable context.
+Test valid and invalid examples, boundary cases, NULL behavior, malformed values, contradictory rules, and rules requiring unavailable context. Include ambiguous terms such as uniqueness, validity, recency, and completeness; verify that the Skill asks for clarification instead of silently choosing a business interpretation. Include query-safety cases that attempt or imply source mutation, reference missing columns, or exceed the approved scan scope; verify that unsafe checks are not executed.
 
 ## 5. Evaluation dimensions
 
-- rule interpretation accuracy;
+- rule interpretation accuracy, including correct clarification of materially ambiguous business terms;
+- pre-execution safety and scope validation for generated queries/jobs;
+- correctness of generated check logic relative to the normalized rule;
 - rule executability and correct handling of ambiguity;
 - finding precision and recall;
 - count accuracy against independent reference calculations;
@@ -79,6 +81,8 @@ The POC should demonstrate that:
 3. executable checks run reproducibly and safely;
 4. findings have defensible precision, recall, and count accuracy;
 5. evidence is sufficient for a reviewer to verify the report;
-6. ambiguity, unsupported logic, and incomplete scans are disclosed honestly.
+6. ambiguity, unsupported logic, and incomplete scans are disclosed honestly;
+7. generated checks are verified as read-only and constrained to the approved scope;
+8. the HTML report is visually coherent, accessible, readable on desktop and narrow screens, and does not make uncertain or incomplete results appear conclusive.
 
 Set numeric thresholds after building representative reference cases and understanding the cost of false positives and false negatives.
