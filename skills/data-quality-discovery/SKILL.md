@@ -201,56 +201,125 @@ Consolidate duplicate findings where appropriate, but retain links to all releva
 
 Use the report structure in Section 7. Include every user rule and every attempted default check, including checks that were not executed.
 
-## 7. Diagnostic report format
+## 7. HTML diagnostic report
 
-# Data Quality Diagnostic Report
+The primary user-facing deliverable is a **standalone HTML file**, not a Markdown report or a raw execution log.
 
-## 1. Executive summary
-- Run ID and execution time.
-- Target tables and actual scan scope.
-- Total user rules and built-in checks considered.
-- Counts of passed, violated, unresolved, not executed, partial, and failed checks.
-- Most important confirmed findings.
-- Overall coverage limitations.
+Design the report from the user's decision-making needs. A user opening it should quickly understand:
+1. Whether the inspected data can be trusted for the stated use.
+2. Which findings deserve attention first and why.
+3. What evidence supports each finding and how broadly it affects the data.
+4. Which conclusions are confirmed, which are only anomaly signals, and what remains unknown.
+5. What practical investigation or governance action should happen next.
 
-## 2. Rule execution summary
+The report is a diagnostic and decision-support artifact. It must not imply that data has been repaired or that recommendations have been executed.
 
-For each rule/check:
-- Rule ID and source (user/default).
-- Original wording and normalized interpretation.
-- Target and scope.
-- Precedence result (active/overridden/disabled/not applicable).
-- Execution status.
-- Evaluation result, if available.
-- Evidence or reason for non-execution.
+### 7.1 Information architecture
 
-## 3. Findings
+Use this reading order:
 
-For each finding:
-- Finding ID and related rule ID(s).
+#### A. Report header and scan context
+Show:
+- Report title and generation time.
+- Run ID.
+- Target tables and actual scan scope, including date/partition filters where applicable.
+- Data snapshot/table version, if available.
+- Execution engine and report/Skill version, if available.
+
+The user must be able to tell what data this report describes and when it was inspected.
+
+#### B. Data quality overview
+Present a concise summary using separate, clearly defined measures:
+- Confirmed violating records, with a clear indication of whether counts are exact or estimated.
+- Rules evaluated: passed, violated, and unknown.
+- Checks not executed, partially executed, or failed.
+- Scan coverage and scope limitations.
+
+Do not invent a single overall data-quality score. Do not combine rule counts, record counts, coverage, and severity into one ambiguous metric. Every percentage must show its numerator, denominator, and meaning. If a meaningful measure cannot be calculated, omit it and explain why.
+
+Use a clear overall status such as "Issues found", "No violations found in the scanned scope", or "Assessment incomplete". Never use an unqualified "Healthy" or "Passed" when checks were skipped, partial, failed, or materially unresolved.
+
+#### C. Priority findings
+Surface a short list of the most important findings before the full inventory. For each item show:
+- Plain-language problem title.
 - Classification: confirmed violation or anomaly signal.
-- Table and field(s).
-- Violation condition or observed pattern.
-- Violation count and denominator, with exact/estimated designation.
-- Violation rate, only when denominator is defined and non-zero.
-- Representative evidence.
-- Severity and rationale, only when supported by user guidance or clear evidence.
-- Impact and root-cause hypothesis, clearly separated from established facts.
+- Priority/severity, only when supported by user guidance or defensible evidence.
+- Affected tables and fields.
+- Affected record count and denominator, with exact/estimated designation.
+- A short explanation of why the issue matters, without inventing downstream business impact.
 
-## 4. Unresolved items and limitations
-- Ambiguous or contradictory rules.
-- Missing metadata/context.
-- Unsupported operations or unavailable data sources.
+Prioritize using transparent factors such as confirmed business-rule violation, affected volume/rate, scope, and known business criticality. If business criticality is unknown, say so; do not fabricate severity. Explain the prioritization basis.
+
+#### D. Finding details
+Provide a browsable finding inventory with search and filters where practical (for example, classification, table, field, and severity/priority).
+
+Each finding should have a readable detail view containing:
+- Finding ID and related rule ID(s).
+- Plain-language description.
+- Original user rule and normalized interpretation, or the applicable default-check rationale.
+- Classification and execution status.
+- Affected table/field and actual scan scope.
+- Violation count, denominator, rate when valid, and exact/estimated status.
+- Representative evidence, with sensitive values masked or minimized.
+- Query/job reference or reproducible check logic, when available.
+- Known impact, kept separate from possible impact.
+- Root-cause hypotheses, explicitly labelled as hypotheses.
+- Suggested next investigation/action, with uncertainty stated.
+
+Do not force users to read SQL or internal rule expressions to understand a finding. Keep technical details available as expandable supporting evidence.
+
+#### E. Recommended next actions
+Offer practical, ordered actions based on the findings. Distinguish:
+- Actions supported directly by evidence.
+- Questions requiring business-owner confirmation.
+- Hypotheses that need investigation.
+
+Recommendations may describe how a team could investigate or plan remediation, but the Skill must not execute repairs or imply that source data was changed.
+
+#### F. Rule and execution coverage
+Include a complete audit view of every user rule and every considered/attempted default check:
+- Rule ID, source, original wording, normalized interpretation.
+- Target and scope.
+- Precedence outcome: active, overridden, disabled, or not applicable.
+- Execution status and evaluation result as separate fields.
+- Reason for clarification, unsupported status, skip, partial execution, or failure.
+
+This section is important for trust and auditability, but should be secondary to the findings and decision-oriented summary.
+
+#### G. Limitations and reproducibility
+State:
+- Ambiguous, conflicting, unsupported, or unresolved rules.
+- Missing metadata/context and known blind spots.
 - Failed, partial, sampled, or skipped checks.
-- Potential blind spots.
+- Actual scan coverage and whether results are exact or estimated.
+- Skill/default-check version, rule set, snapshot/partitions, query/job references, parameters, engine, and timestamps when available.
 
-## 5. Reproducibility
-- Skill version.
-- Rule versions or original rule set.
-- Default-check set/version.
-- Data snapshot, table version, or partitions scanned, if available.
-- Query/job references and parameters, if available.
-- Execution engine and timestamps, if available.
+### 7.2 HTML interaction and presentation
+
+- Generate a valid, self-contained HTML file that can be opened locally in a modern browser.
+- Keep CSS and any required JavaScript inline. Do not require a hosted service, external CDN, analytics, or remote assets.
+- Use responsive layouts for desktop and smaller screens, clear typography, restrained color, and accessible contrast.
+- Make the most important findings visible without requiring users to expand many panels.
+- Provide lightweight search, filtering, sorting, and expand/collapse interactions when the number of findings makes them useful.
+- Keep charts optional and purposeful. Every chart must communicate a decision-relevant pattern and include labels/units; never add decorative charts.
+- Use tables for precise comparisons and evidence, not as the only way to present the report.
+- Avoid excessive dashboards, decorative gauges, arbitrary scores, and dense technical jargon.
+- Include a clear empty state when no violations are found, while still showing coverage and unresolved checks.
+- Ensure all displayed values are derived from actual execution results. Do not use illustrative/sample values in a real report.
+- Mask or omit sensitive sample values. Do not embed credentials, secrets, or unnecessary personal data.
+- If HTML generation or file delivery is unavailable in the environment, disclose that limitation. Do not claim an HTML file was created when only text was produced.
+
+### 7.3 Report quality bar
+
+Before delivering the HTML file, verify:
+- A user can understand the overall result and top issues quickly.
+- Each important finding can be traced to its rule, evidence, scope, and execution result.
+- Confirmed violations are clearly distinguished from anomaly signals and hypotheses.
+- Counts, rates, denominators, and scan coverage are not misleading.
+- Incomplete execution is prominent rather than hidden.
+- Every user rule and considered default check is accounted for.
+- Recommendations are feasible, evidence-based, and do not imply automatic repair.
+- The HTML opens without network access and remains readable on common screen sizes.
 
 ## 8. Result semantics
 
