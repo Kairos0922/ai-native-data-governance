@@ -1,66 +1,38 @@
 # Business Requirements
 
-## 1. Objective
+## 1. Overall project objective
 
-Establish a repeatable governance method for improving large-scale, heterogeneous structured data so that downstream applications and AI Agents can consume it with measurable reliability.
+Establish a repeatable governance method for improving large-scale, heterogeneous structured data so downstream applications and AI Agents can consume it reliably.
 
-## 2. Functional requirements
+## 2. First POC objective
 
-### BR-01 — Asset discovery
-The process should inventory relevant data assets and collect available metadata, including schemas, columns, types, partitions, source systems, update times, keys, and known relationships.
+A user selects tables and supplies business rules. The Skill discovers violations in those tables and produces an evidence-backed diagnostic report. The Skill also runs applicable built-in default checks.
 
-### BR-02 — Data profiling
-The process should characterize datasets and columns using scalable statistics, including null rate, distinct count, value patterns, min/max, distributions, duplicate indicators, and referential-integrity signals.
+User-defined business rules have the highest business-rule priority and override conflicting defaults within the same scope. Non-conflicting defaults remain active.
 
-### BR-03 — Quality issue discovery
-The process should identify candidate issues across structural, semantic, entity, relationship, and factual quality.
+The first POC is discovery and diagnosis only. It does not repair data.
 
-### BR-04 — Evidence-backed diagnosis
-Each finding should include its scope, evidence, suspected cause, severity, confidence, affected assets, and uncertainty. Inferences must be distinguishable from observed facts.
+## 3. First-POC functional requirements
 
-### BR-05 — Semantic understanding
-The process should support mapping physical fields to business concepts, including conditions, units, definitions, and transformation requirements.
+- **POC-BR-01 Table scope:** accept one or more selected tables and verify existence and read access.
+- **POC-BR-02 User-defined rules:** support varied business logic, not only a fixed menu of predefined checks, subject to an explicit rule contract and available data.
+- **POC-BR-03 Rule interpretation:** preserve original wording and derive an inspectable representation of target scope, fields, condition, evaluation grain, NULL behavior, and violation definition.
+- **POC-BR-04 Rule executability:** determine whether a rule can be translated into a deterministic check with available metadata, data, and tools. Surface ambiguity rather than guessing.
+- **POC-BR-05 Rule precedence:** user rules override conflicting defaults in the same scope; non-conflicting defaults remain active; conflicts between user rules are surfaced. Safety controls are not overridable business rules.
+- **POC-BR-06 Built-in defaults:** provide general checks for structural compatibility, malformed values, null patterns where requiredness is known, duplicate candidates, and key/relationship integrity where metadata supports them. Do not invent business constraints.
+- **POC-BR-07 Deterministic execution:** execute checks through SQL or equivalent tools; do not inspect large tables row by row with an LLM.
+- **POC-BR-08 Evidence-backed findings:** report rule, affected table/fields, violation definition, count/rate, denominator, examples or evidence references, execution scope, and limitations.
+- **POC-BR-09 Diagnostic report:** summarize scope, rule coverage, execution status, findings, severity where justified, and unresolved/unsupported rules.
+- **POC-BR-10 Read-only boundary:** do not modify source tables.
 
-### BR-06 — Entity resolution
-The process should identify candidate records for the same real-world entity, explain matching evidence, expose conflicts, and support global identity mappings. Similarity alone must not be treated as proof.
+## 4. Later-stage capabilities
 
-### BR-07 — Remediation planning
-Each proposed remediation should describe the target state, transformation or mapping, affected data, expected benefit, risk, reversibility, approval requirement, and validation plan.
+Semantic catalogs, entity resolution, remediation, approvals, rollback, incremental production scheduling, governed data serving, and downstream Agent integration remain broader project goals, not first-POC deliverables.
 
-### BR-08 — Controlled execution
-Approved remediation should be executable through deterministic data-processing tools. Raw source data should remain preserved.
+## 5. Non-functional requirements
 
-### BR-09 — Independent validation
-The process should verify post-remediation quality independently of the component that proposed or executed the change.
+Scalable database-native execution; explainable evidence; versioned rules and checks; execution traceability; cost awareness; and portability across data engines.
 
-### BR-10 — Traceability
-The process should retain links among source assets, findings, decisions, rules, execution runs, validation results, and published governed outputs.
+## 6. Open design decisions
 
-### BR-11 — Incremental governance
-The method should be capable of rechecking changed or newly arrived data without requiring a full deep scan of the entire lake each time.
-
-### BR-12 — Agent-consumption validation
-Where feasible, the process should evaluate whether governed data improves the correctness and reliability of representative downstream Agent tasks.
-
-## 3. Non-functional requirements
-
-- **Scalability:** large scans and transformations must use distributed or database-native execution.
-- **Safety:** preserve raw data; support approval gates for risky changes.
-- **Explainability:** decisions must include evidence and rationale.
-- **Auditability:** record rule/model/method versions and execution history.
-- **Reversibility:** entity merges and other consequential changes must be undoable or compensatable.
-- **Cost awareness:** reserve expensive AI reasoning for ambiguous, high-value cases.
-- **Portability:** keep the methodology distinct from any one storage engine or cloud vendor until POC constraints are known.
-
-## 4. Out of scope for the first POC
-
-- Building a complete enterprise governance product or control plane.
-- Replacing the existing data lake or ingestion architecture.
-- Automatically changing upstream application schemas.
-- Sending every source record to an LLM.
-- Claiming universal entity resolution from identifier similarity.
-- Building a full Agent-facing data marketplace or production MCP service before the governance method is validated.
-
-## 5. Requirement status
-
-These requirements are a working baseline derived from project discussions. They should be refined against the selected POC business domain, available data, access permissions, and execution environment.
+Exact rule input format, table access method, compute engine, scale limits, severity policy, and initial business domain remain open.
