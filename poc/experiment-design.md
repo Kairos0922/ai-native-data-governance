@@ -1,104 +1,84 @@
-# POC Experiment Design
+# POC Experiment Design: Rule-Driven Discovery and Diagnosis
 
 ## 1. Experiment question
 
-Can a Skill-guided Agent perform an evidence-backed data governance loop that improves data quality without making unsupported semantic or entity decisions?
+Given user-selected tables and user-defined business rules, can a Skill-guided Agent translate those rules into executable checks, discover violations, and produce a reproducible evidence-backed diagnostic report—while adding useful default checks without overriding the user's business intent?
 
-## 2. Suggested scenario
+## 2. Inputs
 
-A cross-application business entity domain (Customer is one candidate) with records from at least two or three source applications. Example symptoms may include different identifier formats, inconsistent field types, different field meanings, duplicates, and conflicting attributes.
+Required:
+- target table identifiers;
+- user-provided business rules;
+- read access to table metadata and data.
 
-The example is illustrative. Actual data and the selected domain must determine the experiment.
+Helpful but optional:
+- business definitions and terminology;
+- key and relationship declarations;
+- column descriptions and data dictionaries;
+- expected data volume and freshness;
+- severity or business-impact guidance.
+
+Missing optional context must reduce certainty or narrow checks, not be fabricated.
 
 ## 3. Experiment stages
 
-### Stage A — Establish the boundary
-- Select one business domain and a bounded set of source tables.
-- Record source system, owner if known, data volume, schema, partitioning, access permissions, and refresh characteristics.
-- Define a read-only raw zone and an isolated governed output location.
-- Identify the business questions or Agent tasks the data should support.
+### Stage A — Resolve inspection scope
+Verify table existence and read access. Retrieve schema, column types, partitions, comments, statistics, and available key/relationship metadata. Record the snapshot or time boundary and any access limitations.
 
-### Stage B — Build a reference set
-- Select representative records and known edge cases.
-- Have a human domain-aware reviewer label entity matches, non-matches, and attribute conflicts where possible.
-- Record the source evidence and adjudication process.
-- Keep the reference set separate from the Agent's predictions.
+### Stage B — Interpret user rules
+Preserve original wording. Identify target tables/fields, scope, evaluation grain, condition, NULL behavior, required context, and violation definition. Normalize the rule into an inspectable representation. Mark ambiguous, contradictory, or unsupported rules unresolved rather than guessing.
 
-### Stage C — Baseline discovery and profiling
-- Inventory schemas and metadata.
-- Profile distributions and formats using SQL or distributed computation.
-- Identify candidate inconsistencies and anomalies.
-- Save a reproducible baseline snapshot and metrics.
+### Stage C — Resolve precedence
+Match user rules to defaults by semantic intent and overlapping scope. User rules override conflicting defaults in that scope. Non-conflicting defaults remain active. Explicit user exclusions can disable a default only within the stated scope. Conflicts between user rules require clarification. Safety and access controls remain outside business-rule precedence.
 
-### Stage D — Diagnose
-For each issue, capture:
-- issue ID and category;
-- affected asset/field/record scope;
-- observed evidence and query/profiling references;
-- suspected cause;
-- severity and impact;
-- confidence and unresolved ambiguity;
-- recommended next analysis.
+### Stage D — Build check plan
+Compile executable rules into deterministic queries or jobs. Estimate scan scope and cost, use partition pruning where possible, and label samples as samples. Do not send large volumes of records to an LLM for row-by-row inspection.
 
-### Stage E — Plan remediation
-For each proposal, specify:
-- intended target state;
-- deterministic rule, mapping, or candidate-linking method;
-- expected affected records;
-- false-positive and false-negative risks;
-- reversibility and rollback/compensation approach;
-- approval requirement;
-- preconditions and validation criteria.
+### Stage E — Execute checks
+Run read-only queries or isolated analysis jobs. Record rule versions, generated check/query, parameters, execution time, scan scope, and status. Distinguish complete, partial, sampled, skipped, and failed checks.
 
-### Stage F — Approve and execute
-- Begin in dry-run mode.
-- Require human approval for semantic mappings or consequential entity merges unless the action is demonstrably deterministic and low risk.
-- Write to a separate governed output, mapping table, or versioned view.
-- Preserve source values and provenance.
+### Stage F — Analyze and consolidate
+Calculate counts and rates with explicit denominators. Capture representative examples and evidence references. Group overlapping findings without losing rule traceability. Separate observed violations from inferred causes and anomaly signals.
 
-### Stage G — Independently validate
-- Re-run deterministic quality checks.
-- Compare before/after metrics.
-- Evaluate entity-resolution precision and recall against the reference set where labels exist.
-- Inspect false merges, false splits, attribute conflicts, and regressions.
-- Use a validator or test set independent from the remediation proposal where practical.
+### Stage G — Generate diagnostic report
+Summarize inspection scope, rule coverage, precedence outcomes, execution completeness, findings, evidence, unresolved rules, and limitations. Do not prescribe or execute repairs in this POC.
 
-### Stage H — Test downstream consumption
-Run a small set of representative queries or Agent tasks against raw and governed views. Measure whether the governed view improves entity identification, retrieval correctness, and task outcomes without hiding uncertainty.
+## 4. Rule categories to test
 
-## 4. Suggested initial metrics
+Include:
+- row-level predicates;
+- conditional requiredness;
+- cross-column constraints;
+- aggregate constraints such as uniqueness or thresholds;
+- cross-table constraints;
+- temporal constraints;
+- business-specific rules expressed in natural language or structured form.
 
-- schema/type conformance;
-- null and invalid-value rates;
-- duplicate/candidate-match rates;
-- entity-resolution precision and recall on labeled examples;
-- false-merge and false-split counts;
-- relationship integrity;
-- unresolved conflict rate;
-- percentage of findings with sufficient evidence;
-- percentage of proposed changes accepted after review;
-- remediation regression rate;
-- downstream query or Agent-task correctness.
+Test valid and invalid examples, boundary cases, NULL behavior, malformed values, contradictory rules, and rules requiring unavailable context.
 
-Do not use a single aggregate score as the only acceptance signal. Report metrics by issue category and risk.
+## 5. Evaluation dimensions
 
-## 5. Experiment controls
+- rule interpretation accuracy;
+- rule executability and correct handling of ambiguity;
+- finding precision and recall;
+- count accuracy against independent reference calculations;
+- evidence completeness and reproducibility;
+- precedence correctness;
+- execution reliability and truthful reporting of partial scans;
+- cost and latency.
 
-- Freeze the input snapshot or record a stable version/time boundary.
-- Version the Skill, prompts/instructions, rules, and scripts.
-- Log tool calls, parameters, outputs, and execution identifiers.
-- Keep evaluation labels hidden from the proposing Agent where possible.
-- Separate observed facts, inferred hypotheses, and approved decisions.
-- Record rejected proposals and failed runs, not only successful cases.
+## 6. Experiment controls
 
-## 6. Exit criteria
+Freeze or version the input data snapshot. Version the Skill, defaults, user rules, and generated checks. Maintain known-valid and known-invalid reference cases. Keep expected outcomes independent from the Agent. Log generated queries/jobs and execution metadata. Record unresolved, rejected, skipped, and failed rules.
 
-The POC is successful only if it demonstrates:
-1. meaningful issues can be discovered from the selected data;
-2. diagnoses are supported by inspectable evidence;
-3. remediation decisions are appropriately cautious;
-4. execution is reproducible and does not corrupt raw data;
-5. independent validation detects incorrect or harmful changes;
-6. downstream consumption measurably benefits, or the experiment clearly explains why it does not.
+## 7. Exit criteria
 
-Numerical thresholds should be set after inspecting the domain, data, and business risk. They should not be invented before a baseline and reference set exist.
+The POC should demonstrate that:
+1. user rules are interpreted faithfully;
+2. conflicting defaults are overridden and non-conflicting defaults remain active;
+3. executable checks run reproducibly and safely;
+4. findings have defensible precision, recall, and count accuracy;
+5. evidence is sufficient for a reviewer to verify the report;
+6. ambiguity, unsupported logic, and incomplete scans are disclosed honestly.
+
+Set numeric thresholds after building representative reference cases and understanding the cost of false positives and false negatives.
