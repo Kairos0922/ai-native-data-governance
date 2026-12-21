@@ -1,72 +1,64 @@
-# First POC: Skill-Driven Data Governance
+# First POC: Rule-Driven Data Discovery and Diagnosis Skill
 
 ## 1. Purpose
 
-Validate the governance methodology through an AI Data Governance Skill before building a standalone governance system.
+Validate whether an AI Data Governance Skill can find and diagnose data quality problems in user-selected tables against user-provided business rules, supplemented by built-in general-purpose default checks.
 
-The POC is an experiment, not a miniature production platform. It should establish whether an Agent can follow a disciplined, evidence-backed governance process using a small set of data access and execution tools.
+**First-POC boundary: discovery and diagnosis only.** No data repair, write-back, entity merge, or production governance platform.
 
-## 2. Core hypothesis
+## 2. User-facing flow
 
-Given a bounded but realistic structured-data domain, a Skill-guided Agent plus deterministic data tools can:
+The user provides:
+- target tables to inspect;
+- business rules defining valid or invalid data.
 
-1. discover relevant assets and profile their data;
-2. identify meaningful quality issues;
-3. diagnose issues with evidence and uncertainty;
-4. propose safe, testable remediation;
-5. execute approved changes without destructively modifying raw data;
-6. independently validate the result; and
-7. show whether the governed data is more reliable for a representative consumer or Agent task.
+The Skill:
+1. resolves table metadata and available context;
+2. interprets and normalizes user rules;
+3. combines user rules with applicable defaults using explicit precedence;
+4. identifies ambiguous, conflicting, or non-executable rules;
+5. generates and runs deterministic checks through data tools;
+6. analyzes results and consolidates overlapping findings;
+7. produces an evidence-backed diagnostic report.
 
-## 3. Recommended POC shape
+## 3. Rule precedence
 
-Use one representative business domain with multiple source applications. Customer is a possible candidate because it can expose schema inconsistency, semantic ambiguity, cross-system identity, and attribute conflicts. The domain is not yet selected.
+- User rules are authoritative for business semantics and override conflicting defaults within the same scope.
+- Non-conflicting defaults continue to run.
+- A user rule may narrow, strengthen, weaken, replace, or explicitly disable a default check when its scope and intent are clear.
+- Conflicts between user rules must be surfaced, not resolved by arbitrary model choice.
+- Ambiguous or non-executable rules must be clarified or marked unresolved; the Skill must not silently invent business meaning.
+- Safety controls, access permissions, and execution limits are separate from business rules and cannot be overridden by them.
 
-Prefer a dataset that includes:
-- multiple source systems or application contexts;
-- overlapping entities and identifiers;
-- inconsistent representations;
-- enough known examples to construct a reference/Gold Dataset;
-- permission to profile and, if approved, write to an isolated governed output.
+## 4. Built-in default checks
 
-## 4. Skill responsibility
+The Skill should provide general checks such as:
+- schema and type compatibility;
+- malformed values and invalid casts;
+- null/missing-value patterns when requiredness is known;
+- basic range or domain anomalies only when metadata or explicit constraints support them;
+- duplicate candidates, without claiming identity equivalence without evidence;
+- key and referential-integrity checks when keys or relationships are known;
+- cross-column consistency checks when the relationship is explicit.
 
-The Skill should encode:
-- when to invoke the governance workflow;
-- the ordered lifecycle and decision gates;
-- the quality taxonomy and evidence requirements;
-- confidence and risk handling;
-- instructions for using data tools;
-- output contracts for findings, plans, execution records, and validation.
+Defaults must not invent domain-specific requirements. For example, NULL is not automatically a business error unless requiredness is established.
 
-The Skill should not pretend to be a distributed compute engine. SQL, Spark, Trino, or equivalent tools should perform large scans and deterministic transformations.
+## 5. What “arbitrary business rules” means
 
-## 5. POC boundaries
+The goal is not a fixed menu of rule templates. The Skill should support varied business logic through a defined rule contract. A rule must ultimately be expressible as a check with a target scope, condition, evaluation grain, NULL behavior, and violation definition, and must be executable using available data and tools.
 
-In scope:
-- metadata discovery and profiling;
-- at least one meaningful quality problem category, ideally including cross-system entity inconsistency;
-- evidence-backed diagnosis;
-- remediation plan and controlled execution in an isolated target;
-- independent before/after validation.
+Natural-language input can be accepted, but it must be translated into an inspectable normalized rule and validated before execution. If a rule cannot be grounded in available tables or has ambiguous semantics, it must be reported as unresolved rather than guessed.
 
-Not required:
-- enterprise-wide asset inventory;
-- continuous production scheduling;
-- multi-tenant permissions and administration UI;
-- complete governance control plane;
-- production-grade Agent serving layer.
+## 6. POC deliverables
 
-## 6. Deliverables
+1. Versioned AI Data Governance Skill.
+2. Rule contract and precedence policy.
+3. Built-in default check library.
+4. Test dataset with known violations and valid counterexamples.
+5. Reproducible check definitions and execution records.
+6. Diagnostic report with evidence, counts, examples, severity where justified, and limitations.
+7. Evaluation report for rule interpretation and finding quality.
 
-1. A versioned AI Data Governance Skill.
-2. A documented dataset and experiment boundary.
-3. Baseline profile and quality findings.
-4. Evidence-backed remediation proposals.
-5. Execution and validation records.
-6. POC evaluation report, including failures and unresolved questions.
-7. A decision on whether and how to evolve the validated method into system capabilities.
+## 7. Open questions
 
-## 7. Current status
-
-The POC approach is a project direction agreed in discussion. The business domain, data source, access method, compute engine, dataset size, and write permissions remain open until confirmed.
+Table access method, compute engine, rule input format, table sizes, permission model, severity policy, and initial business domain remain to be confirmed.
