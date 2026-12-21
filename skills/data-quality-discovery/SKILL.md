@@ -52,6 +52,8 @@ If a required item is missing, ask only for the information needed to proceed. D
 
 If the user supplies a rule but its meaning is materially ambiguous, preserve the original text and ask a focused clarification. Do not silently guess.
 
+Before execution, apply a **rule interpretation quality gate**. For every executable rule, confirm that its target, scope, evaluation grain, assertion/violation condition, NULL behavior, threshold, and denominator (when relevant) are explicit or unambiguously derivable from user-provided rules and verified metadata. Pay particular attention to terms such as *unique*, *valid*, *recent*, *consistent*, and *complete*, which can hide material business assumptions. If two plausible interpretations could change which records are flagged, mark the rule `needs_clarification` and ask the smallest focused question. Do not treat a technically executable interpretation as a business-approved interpretation.
+
 ## 4. Rule interpretation
 
 Convert every user rule into an inspectable normalized rule before execution. Keep the representation lightweight; do not build an elaborate rule language.
@@ -169,6 +171,17 @@ For large tables:
 
 Before running expensive queries, disclose the intended scope and any material cost/scan limitation when that information is available.
 
+### Pre-execution safety gate
+
+Before submitting each generated query/job:
+- Verify that referenced tables, columns, types, and required partitions exist in the available metadata.
+- Verify that the operation is read-only. Reject any statement or job configuration that can write, update, delete, merge, overwrite, or otherwise mutate source data.
+- Verify that filters and partition predicates match the approved inspection scope; do not silently broaden the scan.
+- Check whether the query is likely to exceed available scan, time, or cost limits. Narrow the scope only with user agreement or clearly label the resulting partial assessment.
+- Keep generated SQL/job logic and parameters available for review or reproducibility, subject to security policy.
+
+If a safety or scope check fails, do not execute the query. Record the reason as `NOT_EXECUTED` or `FAILED` as appropriate; never convert it into a passing result.
+
 ### Step 6 — Execute checks
 
 Use only tools actually available in the environment. Generate deterministic, read-only checks.
@@ -196,6 +209,14 @@ Classify results carefully:
 - **Execution limitation**: the check could not be completed or only partially ran.
 
 Consolidate duplicate findings where appropriate, but retain links to all relevant rule IDs. Do not infer root cause unless evidence supports it; label hypotheses as hypotheses.
+
+Keep four quality questions separate when interpreting results:
+1. **Rule interpretation:** did the normalized rule preserve the user's business intent?
+2. **Check logic:** does the generated deterministic condition correctly implement that normalized rule?
+3. **Execution coverage:** did the engine evaluate the declared data scope completely and successfully?
+4. **Diagnostic conclusion:** do the observed results support the finding and its stated classification?
+
+A successful query does not prove that the rule was interpreted correctly or that the full intended scope was scanned. Disclose the specific layer that is uncertain or incomplete.
 
 ### Step 8 — Produce the report
 
@@ -309,7 +330,22 @@ State:
 - Mask or omit sensitive sample values. Do not embed credentials, secrets, or unnecessary personal data.
 - If HTML generation or file delivery is unavailable in the environment, disclose that limitation. Do not claim an HTML file was created when only text was produced.
 
-### 7.3 Report quality bar
+### 7.3 Visual design direction
+
+The report should feel like a polished, premium data product—not a generic BI dashboard or a raw SQL console. Prioritize visual clarity, calm confidence, and a strong editorial hierarchy.
+
+- Use a restrained, distinctive palette: warm or cool neutral surfaces, high-contrast ink for primary text, and one controlled accent color. Reserve semantic colors for status (for example, confirmed issue, warning, and complete); do not use color as decoration.
+- Establish a clear type scale and generous spacing. Use compact metadata labels, readable body text, and prominent but context-rich finding titles. Avoid oversized KPI tiles that detach numbers from their definitions.
+- Build a deliberate page rhythm: a clear report masthead, a concise executive summary, a focused priority-findings area, readable finding details, and quieter technical/audit sections.
+- Use cards selectively to group related information. Prefer subtle borders, restrained shadows, consistent radii, and aligned grids over heavy gradients, glass effects, or excessive nested containers.
+- Make status badges, severity/priority labels, and exact/estimated markers visually consistent and text-labelled; never rely on color alone.
+- Present large tables with clear alignment, sticky or repeated headers where useful, readable row density, and responsive overflow. Keep SQL and machine-oriented details visually secondary and collapsible.
+- Use charts only when they reveal a meaningful distribution or comparison. Give each chart a clear title, units, denominator, and accessible text alternative. Do not use decorative gauges, donut charts, or arbitrary composite scores.
+- Provide carefully designed empty, partial, and failed states. A clean-looking report must never visually hide incomplete checks or unresolved rules.
+- Ensure keyboard-accessible controls, visible focus states, semantic HTML landmarks, and sufficient contrast.
+- Do not add stock imagery, decorative illustrations, or visual elements that do not improve understanding.
+
+### 7.4 Report quality bar
 
 Before delivering the HTML file, verify:
 - A user can understand the overall result and top issues quickly.
@@ -320,6 +356,8 @@ Before delivering the HTML file, verify:
 - Every user rule and considered default check is accounted for.
 - Recommendations are feasible, evidence-based, and do not imply automatic repair.
 - The HTML opens without network access and remains readable on common screen sizes.
+- The visual hierarchy makes findings easier to understand without making incomplete or uncertain results appear more conclusive.
+- The report looks coherent and polished across summary, findings, tables, empty states, and technical details.
 
 ## 8. Result semantics
 
